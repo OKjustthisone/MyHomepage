@@ -139,4 +139,4 @@ chrome-homepage-extension/
 
 ---
 
-**Made with ❤️ by [yourname]**
+**Made with ❤️ by uixnoyz**
