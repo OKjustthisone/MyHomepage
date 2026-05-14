@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 预置 Tab 管理器默认尺寸（避免JS加载前的闪烁） */
+    :root {
+      --tabs-width-pct: 80%;
+      --tabs-height-px: 400px;
+      --shortcut-columns: 8;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- 背景层 -->
+  <div class="background-layer">
+    <div class="background-image" id="bgImage"></div>
+    <div class="background-overlay"></div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="main-container">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="weather-widget" id="weatherWidget">
+        <span class="weather-icon" id="weatherIcon">🌤️</span>
+        <span class="weather-temp" id="weatherTemp">--°</span>
+        <span class="weather-city" id="weatherCity">--</span>
+      </div>
+      <button class="settings-btn" id="settingsBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- 主要内容区 -->
+    <main class="content-area">
+      <!-- 时钟区域 -->
+      <section class="clock-section">
+        <div class="time" id="clockTime">00:00</div>
+        <div class="date-row">
+          <span class="date" id="clockDate">--</span>
+          <span class="divider">·</span>
+          <span class="week" id="clockWeek">--</span>
+          <span class="divider">·</span>
+          <span class="lunar" id="clockLunar">--</span>
+        </div>
+      </section>
+
+      <!-- 搜索框 -->
+      <section class="search-section">
+        <div class="search-box">
+          <button class="search-engine-btn" id="searchEngineBtn">
+            <img src="" alt="" id="searchEngineIcon">
+          </button>
+          <input type="text" class="search-input" id="searchInput" placeholder="搜索或输入网址..." autocomplete="off">
+          <button class="search-submit" id="searchBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+          </button>
+        </div>
+        <div class="search-dropdown" id="searchDropdown">
+          <div class="search-option" data-engine="google">
+            <img src="https://www.google.com/favicon.ico" alt="">
+            <span>Google</span>
+          </div>
+          <div class="search-option" data-engine="bing">
+            <img src="https://www.bing.com/favicon.ico" alt="">
+            <span>Bing</span>
+          </div>
+          <div class="search-option" data-engine="duckduckgo">
+            <img src="https://duckduckgo.com/favicon.ico" alt="">
+            <span>DuckDuckGo</span>
+          </div>
+          <div class="search-option" data-engine="baidu">
+            <img src="https://www.baidu.com/favicon.ico" alt="">
+            <span>百度</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 收藏夹 -->
+      <section class="shortcuts-section">
+        <div class="shortcuts-grid" id="shortcutsContainer"></div>
+      </section>
+
+      <!-- Tab 管理器 - 两列布局 -->
+      <section class="tabs-section" id="tabsSection">
+        <div class="tabs-header">
+          <div class="tabs-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
+            </svg>
+            <span>标签页</span>
+            <span class="tabs-count" id="tabsCount">0</span>
+            <span class="windows-count" id="windowsCount">0 窗口</span>
+          </div>
+          <div class="tabs-search-center">
+            <div class="search-input-wrapper">
+              <input type="text" id="tabsSearch" placeholder="搜索标签...">
+              <button class="search-clear-btn" id="clearTabsSearch" style="display:none">✕</button>
+            </div>
+          </div>
+          <div class="tabs-actions">
+            <button class="tab-action-btn" id="arrangeTabs" title="一键重排">🔀</button>
+            <button class="tab-action-btn" id="refreshTabs" title="刷新">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+            </button>
+            <button class="tab-action-btn danger" id="closeAllTabs" title="关闭全部">✕</button>
+          </div>
+        </div>
+        <!-- 重复标签提示 -->
+        <div class="duplicate-warning" id="duplicateWarning" style="display:none">
+          <span>⚠️ 检测到重复标签页</span>
+          <button id="closeDuplicates">关闭重复</button>
+        </div>
+        <div class="tabs-container two-column" id="tabsContainer"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="hint" data-i18n="keyboardHint">按 <kbd>1</kbd>-<kbd>9</kbd> 快速打开收藏夹 · <kbd>Alt</kbd> 显示快捷键提示 · 点击收藏夹编辑快捷键</span>
+    </footer>
+  </div>
+
+  <!-- 设置面板 -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-backdrop"></div>
+    <div class="settings-content">
+      <div class="settings-header">
+        <h2>设置</h2>
+        <button class="close-btn" id="closeSettings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="settings-body">
+        <!-- 背景设置 -->
+        <div class="setting-group">
+          <label class="setting-label">背景分辨率</label>
+          <div class="resolution-options">
+            <button class="res-option" data-res="1920">1080P</button>
+            <button class="res-option active" data-res="2560">2K</button>
+            <button class="res-option" data-res="3840">4K</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">图片库</label>
+          <div style="font-size:0.85rem;color:var(--text-tertiary);margin-bottom:10px;">
+            Unsplash · Pixabay · Pexels · Wallhaven · InterfaceLIFT · Google Earth
+          </div>
+          <button class="refresh-wallpapers" id="refreshWallpapers">🔄 刷新图片库</button>
+        </div>
+
+
+
+        <div class="setting-group">
+          <label class="setting-label">图片库</label>
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">我的收藏</label>
+          <div class="favorites-grid" id="favoritesGrid"></div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">背景暗度</label>
+          <input type="range" class="setting-range" id="bgDarkness" min="0" max="80" value="25">
+        </div>
+
+        <!-- Tab 管理器背景 -->
+        <div class="setting-group">
+          <label class="setting-label">Tab 管理器背景</label>
+          <div class="bg-options">
+            <button class="bg-option" data-bg="none">无</button>
+            <button class="bg-option active" data-bg="light">浅色</button>
+            <button class="bg-option" data-bg="dark">深色</button>
+          </div>
+          <input type="range" class="setting-range" id="tabsBgOpacity" min="0" max="100" value="15">
+        </div>
+
+        <!-- Tab 管理器尺寸设置 -->
+        <div class="setting-group">
+          <label class="setting-label">Tab 管理器尺寸</label>
+          
+          <label style="font-size:0.85rem;display:block;margin-bottom:2px;">宽度: <span id="tabsWidthLabel">80%</span></label>
+          <input type="range" class="setting-range" id="tabsWidthSlider" min="50" max="100" value="80">
+          
+          <label style="font-size:0.85rem;display:block;margin-bottom:2px;margin-top:8px;">高度: <span id="tabsHeightLabel">400px</span></label>
+          <input type="range" class="setting-range" id="tabsHeightSlider" min="200" max="800" value="400" step="20">
+        </div>
+
+        <!-- Tab 重排设置 -->
+        <div class="setting-group">
+          <label class="setting-label">Tab 重排设置</label>
+          <div style="font-size:0.85rem;color:var(--text-tertiary);margin-bottom:8px;">
+            点击 Tab 管理器顶部的 🔀 按钮一键按域名分组排列标签，相同域名标签排在一起
+          </div>
+          <label style="font-size:0.85rem;margin-bottom:4px;display:block;">每窗口最多容纳 Tab 数</label>
+          <select class="setting-select" id="tabsPerWindowSelect">
+            <option value="10">10 个</option>
+            <option value="15" selected>15 个</option>
+            <option value="20">20 个</option>
+            <option value="25">25 个</option>
+            <option value="30">30 个</option>
+          </select>
+          <div style="font-size:0.8rem;color:var(--text-tertiary);margin-top:4px;">
+            超出限制的域名会自动在新窗口打开
+          </div>
+        </div>
+
+        <!-- 搜索引擎 -->
+        <div class="setting-group">
+          <label class="setting-label">搜索引擎</label>
+          <select class="setting-select" id="defaultSearchEngine">
+            <option value="google">Google</option>
+            <option value="bing">Bing</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="baidu">百度</option>
+          </select>
+        </div>
+
+        <!-- 天气 -->
+        <div class="setting-group">
+          <label class="setting-label">天气城市</label>
+          <input type="text" class="setting-input" id="weatherCityInput" placeholder="城市名称">
+          <label class="checkbox-label">
+            <input type="checkbox" id="autoLocation">
+            <span>自动定位</span>
+          </label>
+        </div>
+
+        <!-- 天气源 -->
+        <div class="setting-group">
+          <label class="setting-label">天气数据源</label>
+          <select class="setting-select" id="weatherSource">
+            <option value="openmeteo">Open-Meteo (全球)</option>
+            <option value="qweather">和风天气 (国内)</option>
+          </select>
+        </div>
+
+        <!-- 时间和日期颜色 -->
+        <div class="setting-group">
+          <label class="setting-label">时间日期颜色</label>
+          <div class="color-options" id="clockColorOptions">
+            <button class="color-option active" data-color="white" style="background:#ffffff"></button>
+            <button class="color-option" data-color="black" style="background:#000000"></button>
+            <button class="color-option" data-color="red" style="background:#ff3b30"></button>
+            <button class="color-option" data-color="orange" style="background:#ff9500"></button>
+            <button class="color-option" data-color="yellow" style="background:#ffcc00"></button>
+            <button class="color-option" data-color="green" style="background:#34c759"></button>
+            <button class="color-option" data-color="blue" style="background:#007aff"></button>
+            <button class="color-option" data-color="purple" style="background:#af52de"></button>
+          </div>
+        </div>
+
+        <!-- 字体大小 -->
+        <div class="setting-group">
+          <label class="setting-label">页面字体大小</label>
+          <select class="setting-select" id="fontSizeSelect">
+            <option value="13">小 (13px)</option>
+            <option value="15" selected>中 (15px)</option>
+            <option value="17">大 (17px)</option>
+            <option value="19">超大 (19px)</option>
+          </select>
+        </div>
+
+        <!-- 收藏夹文字颜色 -->
+        <div class="setting-group">
+          <label class="setting-label">收藏夹布局</label>
+          
+          <label style="font-size:0.85rem;display:block;margin-bottom:2px;">每行个数: <span id="shortcutColumnsLabel">8</span></label>
+          <input type="range" class="setting-range" id="shortcutColumnsSlider" min="4" max="12" value="8">
+          
+          <label style="font-size:0.85rem;display:block;margin-bottom:2px;margin-top:8px;">行数: <span id="shortcutRowsLabel">2</span></label>
+          <input type="range" class="setting-range" id="shortcutRowsSlider" min="1" max="4" value="2">
+          
+          <div style="font-size:0.8rem;color:var(--text-tertiary);margin-top:4px;">
+            调整后收藏夹会自动增减空位
+          </div>
+        </div>
+
+        <!-- 收藏夹文字颜色 -->
+        <div class="setting-group">
+          <label class="setting-label">收藏夹文字颜色</label>
+          <div class="color-options" id="shortcutColorOptions">
+            <button class="color-option active" data-color="white" style="background:#ffffff"></button>
+            <button class="color-option" data-color="black" style="background:#000000"></button>
+            <button class="color-option" data-color="red" style="background:#ff3b30"></button>
+            <button class="color-option" data-color="orange" style="background:#ff9500"></button>
+            <button class="color-option" data-color="yellow" style="background:#ffcc00"></button>
+            <button class="color-option" data-color="green" style="background:#34c759"></button>
+            <button class="color-option" data-color="blue" style="background:#007aff"></button>
+            <button class="color-option" data-color="purple" style="background:#af52de"></button>
+          </div>
+        </div>
+
+        <!-- 外观 -->
+        <div class="setting-group">
+          <label class="setting-label">外观</label>
+          <select class="setting-select" id="themeSelect">
+            <option value="auto">自动</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">时钟格式</label>
+          <select class="setting-select" id="clockFormat">
+            <option value="24">24小时制</option>
+            <option value="12">12小时制</option>
+          </select>
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="showSeconds">
+          <span>显示秒数</span>
+        </label>
+
+        <!-- 收藏夹管理 -->
+        <div class="setting-group">
+          <label class="setting-label">收藏夹管理（可拖拽排序）</label>
+          <div class="shortcuts-manage" id="shortcutsManage"></div>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <button class="btn-secondary" id="resetSettings">重置</button>
+        <button class="btn-primary" id="saveSettings">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加快捷方式弹窗 -->
+  <div class="modal" id="addShortcutModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>添加快捷方式</h3>
+        <button class="close-btn" id="closeModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>网站名称</label>
+          <input type="text" id="shortcutName" placeholder="例如: GitHub">
+        </div>
+        <div class="form-group">
+          <label>网址</label>
+          <input type="text" id="shortcutUrl" placeholder="github.com">
+        </div>
+        <div class="form-group">
+          <label>快捷键 (可选)</label>
+          <input type="text" id="shortcutKey" placeholder="按字母键..." maxlength="1">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelAddShortcut">取消</button>
+        <button class="btn-primary" id="confirmAddShortcut">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/lunar.js"></script>
+  <script src="js/newtab.js"></script>
+</body>
+</html>
