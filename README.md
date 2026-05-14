@@ -50,14 +50,11 @@
 
 ## 📦 安装方法
 
-### 方式一：Chrome 应用商店（推荐）
-[点击安装](https://chrome.google.com/webstore/detail/xxxxxxxx)（审核中）
-
-### 方式二：开发者模式安装
+### 开发者模式安装
 
 1. **下载扩展**
    ```bash
-   git clone https://github.com/yourusername/my-homepage.git
+   git clone https://github.com/OKjustthisone/MyHomepage.git
    ```
 
 2. **打开 Chrome 扩展页面**
@@ -66,7 +63,7 @@
 
 3. **加载扩展**
    - 点击「加载已解压的扩展程序」
-   - 选择下载的 `chrome-homepage-extension` 文件夹
+   - 选择下载的 `MyHomepage` 文件夹
 
 4. **完成！** 打开新标签页即可使用
 
