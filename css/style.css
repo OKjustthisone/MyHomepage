@@ -97,12 +97,11 @@ body {
 .main-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
   padding: 16px 0;
   margin: 0 15%;
   position: relative;
   z-index: 1;
-  overflow: hidden;
 }
 
 /* ===== 顶部栏 ===== */
